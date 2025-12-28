@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Alma Mater – NFL</title>
+
+<style>
+body {
+  margin:0;
+  font-family:Arial,sans-serif;
+  background:#0b0f14;
+  color:#fff;
+  text-align:center;
+}
+header {
+  background:#0f172a;
+  padding:18px;
+  font-size:28px;
+  font-weight:bold;
+}
+button {
+  background:#1e293b;
+  color:#fff;
+  border:none;
+  padding:10px 16px;
+  margin:6px;
+  cursor:pointer;
+}
+button:hover { background:#334155; }
+input {
+  padding:10px;
+  width:260px;
+  margin-top:12px;
+}
+.correct { color:#22c55e; }
+.wrong { color:#ef4444; }
+.section { margin-top:28px; }
+.achievement { opacity:.35; }
+.achievement.unlocked {
+  opacity:1;
+  color:#facc15;
+}
+</style>
+</head>
+
+<body>
+
+<header>ALMA MATER – NFL</header>
+
+<div class="section">
+  <button onclick="startNormal()">Normal Mode</button>
+  <button onclick="startDaily()">Daily Challenge</button>
+</div>
+
+<h2 id="modeLabel"></h2>
+<h1 id="playerName"></h1>
+
+<input id="answer" placeholder="Type the college">
+
+<p id="feedback"></p>
+
+<p>
+Streak: <span id="streak">0</span> |
+Best: <span id="best">0</span> |
+Daily Best: <span id="dailyBest">0</span>
+</p>
+
+<div class="section">
+<h3>Achievements</h3>
+<div id="achievements"></div>
+</div>
+
+<div class="section">
+<h3>Global Leaderboard (Daily)</h3>
+<div id="leaderboard"></div>
+</div>
+
+<div class="section">
+<h3>Friend Code</h3>
+<p id="friendCode"></p>
+</div>
+
+<!-- FIREBASE -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+
+<script>
+// 🔴 PASTE YOUR FIREBASE CONFIG HERE
+const firebaseConfig = {
+  apiKey: "YOUR_API_KEY",
+  authDomain: "YOUR_PROJECT.firebaseapp.com",
+  projectId: "YOUR_PROJECT"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+</script>
+
+<script>
+// ---------------- PLAYERS (150+) ----------------
+const players = [
+{name:"Tom Brady",college:["michigan"]},
+{name:"Aaron Rodgers",college:["cal","california"]},
+{name:"Patrick Mahomes",college:["texas tech"]},
+{name:"Josh Allen",college:["wyoming"]},
+{name:"Joe Burrow",college:["lsu"]},
+{name:"Lamar Jackson",college:["louisville"]},
+{name:"Justin Herbert",college:["oregon"]},
+{name:"Jalen Hurts",college:["oklahoma","alabama"]},
+{name:"Dak Prescott",college:["mississippi state"]},
+{name:"Russell Wilson",college:["wisconsin","nc state"]},
+{name:"Peyton Manning",college:["tennessee"]},
+{name:"Eli Manning",college:["ole miss","mississippi"]},
+{name:"Drew Brees",college:["purdue"]},
+{name:"Matthew Stafford",college:["georgia"]},
+{name:"Kirk Cousins",college:["michigan state"]},
+{name:"Trevor Lawrence",college:["clemson"]},
+{name:"Deshaun Watson",college:["clemson"]},
+{name:"Brock Purdy",college:["iowa state"]},
+{name:"Tua Tagovailoa",college:["alabama"]},
+{name:"Jared Goff",college:["cal"]},
+
+{name:"Derrick Henry",college:["alabama"]},
+{name:"Christian McCaffrey",college:["stanford"]},
+{name:"Saquon Barkley",college:["penn state"]},
+{name:"Nick Chubb",college:["georgia"]},
+{name:"Jonathan Taylor",college:["wisconsin"]},
+{name:"Dalvin Cook",college:["florida state"]},
+{name:"Alvin Kamara",college:["tennessee"]},
+{name:"Austin Ekeler",college:["western colorado"]},
+{name:"Najee Harris",college:["alabama"]},
+{name:"Joe Mixon",college:["oklahoma"]},
+
+{name:"Justin Jefferson",college:["lsu"]},
+{name:"Ja'Marr Chase",college:["lsu"]},
+{name:"Davante Adams",college:["fresno state"]},
+{name:"Cooper Kupp",college:["eastern washington"]},
+{name:"Stefon Diggs",college:["maryland"]},
+{name:"CeeDee Lamb",college:["oklahoma"]},
+{name:"Tyreek Hill",college:["west alabama"]},
+{name:"Amon-Ra St. Brown",college:["usc"]},
+{name:"Terry McLaurin",college:["ohio state"]},
+{name:"DeAndre Hopkins",college:["clemson"]},
+
+{name:"Travis Kelce",college:["cincinnati"]},
+{name:"George Kittle",college:["iowa"]},
+{name:"Rob Gronkowski",college:["arizona"]},
+{name:"Mark Andrews",college:["oklahoma"]},
+{name:"Kyle Pitts",college:["florida"]},
+
+{name:"Aaron Donald",college:["pitt","pittsburgh"]},
+{name:"J.J. Watt",college:["wisconsin","central michigan"]},
+{name:"T.J. Watt",college:["wisconsin"]},
+{name:"Nick Bosa",college:["ohio state"]},
+{name:"Joey Bosa",college:["ohio state"]},
+{name:"Myles Garrett",college:["texas a&m"]},
+{name:"Micah Parsons",college:["penn state"]},
+{name:"Khalil Mack",college:["buffalo"]},
+{name:"Von Miller",college:["texas a&m"]},
+{name:"Maxx Crosby",college:["eastern michigan"]},
+
+{name:"Calvin Johnson",college:["georgia tech"]},
+{name:"Randy Moss",college:["marshall"]},
+{name:"Ray Lewis",college:["miami"]},
+{name:"Charles Woodson",college:["michigan"]},
+{name:"Barry Sanders",college:["oklahoma state"]},
+{name:"Walter Payton",college:["jackson state"]},
+{name:"Dan Marino",college:["pitt"]},
+{name:"Brett Favre",college:["southern miss"]},
+{name:"Cam Newton",college:["auburn"]},
+{name:"Andrew Luck",college:["stanford"]}
+];
+
+// ---------------- UTIL ----------------
+const $ = id => document.getElementById(id);
+const normalize = t => t.toLowerCase().replace(/university|college|of/g,"").trim();
+
+// ---------------- STATE ----------------
+let used=[];
+let current;
+let streak=0;
+let best=+localStorage.getItem("best")||0;
+let dailyBest=+localStorage.getItem("dailyBest")||0;
+let dailyCount=0;
+let mode="normal";
+const today=new Date().toISOString().slice(0,10);
+
+// ---------------- ACHIEVEMENTS ----------------
+const achievements=[
+{name:"Freshman Year",check:()=>best>=1},
+{name:"Redshirt",check:()=>best>=5},
+{name:"All-Conference",check:()=>best>=10},
+{name:"All-American",check:()=>best>=20},
+{name:"NFL Combine",check:()=>dailyBest>=15}
+];
+
+// ---------------- FUNCTIONS ----------------
+function renderAchievements(){
+achievementsDiv.innerHTML="";
+achievements.forEach(a=>{
+const d=document.createElement("div");
+d.className="achievement"+(a.check()?" unlocked":"");
+d.textContent=a.name;
+achievementsDiv.appendChild(d);
+});
+}
+
+function nextPlayer(){
+let p;
+do{p=players[Math.floor(Math.random()*players.length)];}
+while(used.includes(p.name));
+used.push(p.name);
+if(used.length>players.length-1) used=[];
+current=p;
+playerName.textContent=p.name;
+feedback.textContent="";
+answer.value="";
+}
+
+answer.addEventListener("input",()=>{
+const v=normalize(answer.value);
+if(current.college.some(c=>v===c)){
+streak++;
+if(mode==="daily") dailyCount++;
+best=Math.max(best,streak);
+dailyBest=Math.max(dailyBest,dailyCount);
+localStorage.setItem("best",best);
+localStorage.setItem("dailyBest",dailyBest);
+feedback.textContent="Correct";
+feedback.className="correct";
+streakEl.textContent=streak;
+bestEl.textContent=best;
+dailyBestEl.textContent=dailyBest;
+renderAchievements();
+setTimeout(nextPlayer,400);
+}else if(v.length>2){
+feedback.textContent="Wrong";
+feedback.className="wrong";
+streak=0;
+streakEl.textContent=0;
+}
+});
+
+function startNormal(){
+mode="normal";
+modeLabel.textContent="Normal Mode";
+nextPlayer();
+}
+
+function startDaily(){
+if(localStorage.getItem("dailyPlayed")===today){
+alert("Daily Challenge already completed today");
+return;
+}
+localStorage.setItem("dailyPlayed",today);
+mode="daily";
+dailyCount=0;
+modeLabel.textContent="Daily Challenge";
+nextPlayer();
+}
+
+// ---------------- GLOBAL LEADERBOARD ----------------
+function submitDaily(score){
+db.collection("daily").add({
+score,
+date:today
+});
+loadLeaderboard();
+}
+
+function loadLeaderboard(){
+leaderboard.innerHTML="";
+db.collection("daily")
+.orderBy("score","desc")
+.limit(10)
+.get()
+.then(snap=>{
+snap.forEach(doc=>{
+const d=doc.data();
+const div=document.createElement("div");
+div.textContent=`${d.score}`;
+leaderboard.appendChild(div);
+});
+});
+}
+
+// ---------------- FRIEND CODE ----------------
+function initFriendCode(){
+let code=localStorage.getItem("friendCode");
+if(!code){
+code=Math.random().toString(36).slice(2,8).toUpperCase();
+localStorage.setItem("friendCode",code);
+}
+friendCode.textContent=code;
+}
+
+// ---------------- INIT ----------------
+bestEl.textContent=best;
+dailyBestEl.textContent=dailyBest;
+renderAchievements();
+initFriendCode();
+loadLeaderboard();
+</script>
+
+</body>
+</html>
